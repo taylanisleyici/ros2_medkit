@@ -579,6 +579,11 @@ TEST_F(ConfiguredTopicNameTest, BackgroundCaptureResolvesARelativeName) {
   config.fault_specific["RELATIVE_BG_FAULT"] = {"plc/background"};
   SnapshotCapture capture(node_.get(), storage_.get(), config);
 
+  // The graph is updated asynchronously, so wait for the subscription to show up.
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (node_->count_subscribers("/robot/plc/background") == 0 && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
   EXPECT_EQ(node_->count_subscribers("/robot/plc/background"), 1u)
       << "no background subscription for a relative topic name that is on the graph";
 }
